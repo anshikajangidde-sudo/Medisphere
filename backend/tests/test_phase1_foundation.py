@@ -6,6 +6,9 @@ from tests.conftest import login_headers
 
 
 def test_health_endpoint(client: TestClient):
+    from main import app as root_app
+
+    assert root_app is not None
     for path in ("/health", "/api/v1/health"):
         resp = client.get(path)
         assert resp.status_code == 200
