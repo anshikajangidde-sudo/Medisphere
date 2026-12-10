@@ -2,12 +2,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.responses import register_exception_handlers, success_response
+from app.modules.alerts.router import router as alerts_router
 from app.modules.appointments.router import router as appointments_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.family_access.router import router as family_router
+from app.modules.inventory.router import router as inventory_router
 from app.modules.matching.router import router as matching_router
 from app.modules.patients.router import router as patients_router
 from app.modules.providers.router import departments_router, providers_router, specialities_router
+from app.modules.queue.router import router as queue_router
+from app.modules.resources.router import resources_router, staff_router
 from app.modules.users.router import router as users_router
 
 
@@ -43,6 +48,12 @@ def create_app() -> FastAPI:
     app.include_router(providers_router, prefix=prefix)
     app.include_router(appointments_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
+    app.include_router(queue_router, prefix=prefix)
+    app.include_router(resources_router, prefix=prefix)
+    app.include_router(staff_router, prefix=prefix)
+    app.include_router(inventory_router, prefix=prefix)
+    app.include_router(alerts_router, prefix=prefix)
+    app.include_router(family_router, prefix=prefix)
 
     return app
 

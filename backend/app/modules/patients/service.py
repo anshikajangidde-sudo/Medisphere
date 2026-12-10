@@ -71,13 +71,18 @@ def get_assigned_or_granted_patient_ids(db: Session, current_user: User) -> set[
     if role == UserRole.DOCTOR:
         from app.modules.appointments.models import Appointment
         from app.modules.providers.models import Provider
+        from app.modules.queue.models import QueueEntry
 
         prov = db.scalar(select(Provider).where(Provider.user_id == current_user.id))
         if prov:
             appt_patient_ids = db.scalars(
                 select(Appointment.patient_id).where(Appointment.provider_id == prov.id)
             ).all()
+            queue_patient_ids = db.scalars(
+                select(QueueEntry.patient_id).where(QueueEntry.provider_id == prov.id)
+            ).all()
             ids.update(appt_patient_ids)
+            ids.update(queue_patient_ids)
         return ids
 
     if role == UserRole.NURSE:

@@ -4,11 +4,23 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
-from app.core.enums import AppointmentStatus, AvailabilityStatus, UserRole
+from app.core.enums import (
+    AlertSourceArea,
+    AlertStatus,
+    AppointmentStatus,
+    AvailabilityStatus,
+    ResourceStatus,
+    ResourceType,
+    UserRole,
+)
 from app.core.security import hash_password
+from app.modules.alerts.models import EmergencyAlert
 from app.modules.appointments.models import Appointment
+from app.modules.family_access.models import FamilyAccessGrant
+from app.modules.inventory.models import MedicineBatch, MedicineItem
 from app.modules.patients.models import Patient
 from app.modules.providers.models import Department, Provider, ProviderAvailability, Speciality
+from app.modules.resources.models import Resource, StaffAvailability
 from app.modules.users.models import User
 
 DEMO_PASSWORD = "DemoPass!2026"
@@ -174,6 +186,122 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     else:
         appt_1 = existing_appts[0]
 
+    # Synthetic Resources (rooms & beds)
+    if not db.scalars(select(Resource)).all():
+        res_1 = Resource(
+            resource_type=ResourceType.ROOM.value,
+            name_or_code="OPD-RM-101",
+            department_id=dept_opd.id,
+            status=ResourceStatus.AVAILABLE.value,
+            location="OPD Wing A",
+        )
+        res_2 = Resource(
+            resource_type=ResourceType.BED.value,
+            name_or_code="CARD-BED-04",
+            department_id=dept_cardio.id,
+            status=ResourceStatus.OCCUPIED.value,
+            location="Cardiology Ward 2",
+        )
+        res_3 = Resource(
+            resource_type=ResourceType.ROOM.value,
+            name_or_code="OT-SUITE-01",
+            department_id=dept_ot.id,
+            status=ResourceStatus.CLEANING.value,
+            location="Surgical Floor 3",
+        )
+        db.add_all([res_1, res_2, res_3])
+        db.flush()
+    else:
+        res_1 = db.scalars(select(Resource)).first()
+
+    # Synthetic Staff Availability
+    if not db.scalars(select(StaffAvailability)).all():
+        db.add_all(
+            [
+                StaffAvailability(
+                    user_id=nurse.id,
+                    department_id=dept_opd.id,
+                    start_at=base_day,
+                    end_at=base_day + timedelta(hours=8),
+                    availability_status=AvailabilityStatus.AVAILABLE.value,
+                ),
+                StaffAvailability(
+                    user_id=doc_user_1.id,
+                    department_id=dept_opd.id,
+                    start_at=base_day,
+                    end_at=base_day + timedelta(hours=8),
+                    availability_status=AvailabilityStatus.AVAILABLE.value,
+                ),
+            ]
+        )
+
+    # Synthetic Medicine Inventory
+    today = datetime.now(timezone.utc).date()
+    if not db.scalars(select(MedicineItem)).all():
+        med_1 = MedicineItem(
+            item_name="Paracetamol (Demo Stock)",
+            strength_or_form="500 mg Tablet",
+            unit="tablets",
+            reorder_threshold=50,
+        )
+        med_2 = MedicineItem(
+            item_name="Amoxicillin (Demo Stock)",
+            strength_or_form="250 mg Capsule",
+            unit="capsules",
+            reorder_threshold=40,
+        )
+        db.add_all([med_1, med_2])
+        db.flush()
+        batch_1 = MedicineBatch(
+            medicine_item_id=med_1.id,
+            batch_reference="SYNTH-BATCH-001",
+            quantity=120,
+            expiry_date=today + timedelta(days=180),
+            storage_location="Central Pharmacy Shelf A1",
+        )
+        batch_2 = MedicineBatch(
+            medicine_item_id=med_2.id,
+            batch_reference="SYNTH-BATCH-002",
+            quantity=25,  # intentionally below reorder_threshold=40 & expiring soon
+            expiry_date=today + timedelta(days=15),
+            storage_location="Central Pharmacy Shelf B2",
+        )
+        db.add_all([batch_1, batch_2])
+        db.flush()
+    else:
+        med_1 = db.scalars(select(MedicineItem)).first()
+        batch_1 = db.scalars(select(MedicineBatch)).first()
+
+    # Synthetic Emergency Alert (OPD review request)
+    if not db.scalars(select(EmergencyAlert)).all():
+        alert_1 = EmergencyAlert(
+            patient_id=pat_1.id,
+            source_area=AlertSourceArea.OPD.value,
+            summary="Synthetic demo request: patient reports sudden dizziness at OPD reception.",
+            submitted_by=reception.id,
+            review_queue="OPD Clinical Review Queue",
+            status=AlertStatus.NEW.value,
+            priority_label="Urgent Review",
+        )
+        db.add(alert_1)
+        db.flush()
+    else:
+        alert_1 = db.scalars(select(EmergencyAlert)).first()
+
+    # Synthetic Family Access Grant (Priya Rao -> Ananya Rao only; Vikram Sen is NOT granted)
+    if not db.scalars(select(FamilyAccessGrant)).all():
+        grant_1 = FamilyAccessGrant(
+            patient_id=pat_1.id,
+            family_user_id=family_user.id,
+            granted_by_user_id=patient_user_1.id,
+            permissions=["view_appointments", "manage_appointments"],
+            granted_at=datetime.now(timezone.utc),
+        )
+        db.add(grant_1)
+        db.flush()
+    else:
+        grant_1 = db.scalars(select(FamilyAccessGrant)).first()
+
     db.commit()
     return {
         "admin_id": admin.id,
@@ -187,10 +315,16 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         "provider_4_id": prov_4.id,
         "spec_general_id": spec_gen.id,
         "spec_cardio_id": spec_cardio.id,
+        "dept_opd_id": dept_opd.id,
         "patient_1_id": pat_1.id,
         "patient_2_id": pat_2.id,
         "patient_3_id": pat_3.id,
         "appointment_1_id": appt_1.id,
+        "resource_1_id": res_1.id,
+        "medicine_item_1_id": med_1.id,
+        "medicine_batch_1_id": batch_1.id,
+        "alert_1_id": alert_1.id,
+        "family_grant_1_id": grant_1.id,
     }
 
 

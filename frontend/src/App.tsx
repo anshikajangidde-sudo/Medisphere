@@ -2,9 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { LoadingState } from "./components/StateViews";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { BookingsPage } from "./pages/BookingsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { EmergencyPage } from "./pages/EmergencyPage";
+import { FamilyCarePage } from "./pages/FamilyCarePage";
 import { LoginPage } from "./pages/LoginPage";
-import { ModulePlaceholderPage } from "./pages/ModulePlaceholderPage";
+import { QueuePage } from "./pages/QueuePage";
+import { ResourcesPage } from "./pages/ResourcesPage";
 import type { ReactNode } from "react";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -38,11 +42,7 @@ export function AppRoutes() {
         path="/bookings"
         element={
           <ProtectedRoute>
-            <ModulePlaceholderPage
-              title="Bookings & Smart Doctor Match"
-              phaseLabel="Phase 2"
-              description="Appointment booking and deterministic doctor matching module."
-            />
+            <BookingsPage />
           </ProtectedRoute>
         }
       />
@@ -50,11 +50,7 @@ export function AppRoutes() {
         path="/queue"
         element={
           <ProtectedRoute>
-            <ModulePlaceholderPage
-              title="Queue & AI Queue Predictor"
-              phaseLabel="Phase 3"
-              description="Patient check-in queue and baseline waiting-time estimation module."
-            />
+            <QueuePage />
           </ProtectedRoute>
         }
       />
@@ -62,11 +58,7 @@ export function AppRoutes() {
         path="/resources"
         element={
           <ProtectedRoute>
-            <ModulePlaceholderPage
-              title="Hospital Resource Management"
-              phaseLabel="Phase 4"
-              description="Rooms, beds, staff availability, and medicine inventory module."
-            />
+            <ResourcesPage />
           </ProtectedRoute>
         }
       />
@@ -74,11 +66,7 @@ export function AppRoutes() {
         path="/emergency"
         element={
           <ProtectedRoute>
-            <ModulePlaceholderPage
-              title="Emergency Priority Alerts"
-              phaseLabel="Phase 5"
-              description="OPD and OT urgent-request submission and human review queue."
-            />
+            <EmergencyPage />
           </ProtectedRoute>
         }
       />
@@ -86,11 +74,7 @@ export function AppRoutes() {
         path="/family"
         element={
           <ProtectedRoute>
-            <ModulePlaceholderPage
-              title="Family Care Dashboard"
-              phaseLabel="Phase 6"
-              description="Explicitly authorised family and caregiver appointment coordination."
-            />
+            <FamilyCarePage />
           </ProtectedRoute>
         }
       />
