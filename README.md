@@ -48,3 +48,7 @@ npm run dev
 ## Synthetic Demo Data
 
 All seeded users, patients, providers, appointments, alerts, rooms, and medicine batches are **100% synthetic demo data**. Never commit real patient records or secrets.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
