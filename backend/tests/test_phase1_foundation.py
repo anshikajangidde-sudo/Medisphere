@@ -6,11 +6,12 @@ from tests.conftest import login_headers
 
 
 def test_health_endpoint(client: TestClient):
-    resp = client.get("/health")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["data"]["status"] == "ok"
-    assert body["data"]["service"] == "Medisphere"
+    for path in ("/health", "/api/v1/health"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["data"]["status"] == "ok"
+        assert body["data"]["service"] == "Medisphere"
 
 
 def test_unauthenticated_requests_rejected(client: TestClient):

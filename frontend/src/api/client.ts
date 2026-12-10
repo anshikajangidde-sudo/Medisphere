@@ -1,6 +1,7 @@
 import type { ApiErrorBody, ApiSuccess } from "../types/api";
 
 const TOKEN_KEY = "medisphere_access_token";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "/api/v1";
 
 export class ApiClientError extends Error {
   status: number;
@@ -45,7 +46,7 @@ export async function apiRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`/api/v1${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   });
@@ -64,7 +65,9 @@ export async function apiRequest<T>(
     const message =
       errBody?.error?.message ??
       (response.status >= 500
-        ? "Backend service unavailable (HTTP 500). Please verify the Medisphere API server is running on port 8000."
+        ? import.meta.env.DEV
+          ? "Backend service unavailable (HTTP 500). Please verify the Medisphere API server is running on port 8000."
+          : "Medisphere API service is temporarily unavailable."
         : `Request failed with status ${response.status}`);
     const details = errBody?.error?.details ?? [];
     throw new ApiClientError(response.status, code, message, details);
