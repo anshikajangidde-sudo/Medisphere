@@ -66,8 +66,8 @@ export async function apiRequest<T>(
       errBody?.error?.message ??
       (response.status >= 500
         ? import.meta.env.DEV
-          ? "Backend service unavailable (HTTP 500). Please verify the Medisphere API server is running on port 8000."
-          : "Medisphere API service is temporarily unavailable."
+          ? `Backend service unavailable (HTTP ${response.status}). Please verify the Medisphere API server is running on port 8000.`
+          : `Medisphere API service is temporarily unavailable (HTTP ${response.status}).`
         : `Request failed with status ${response.status}`);
     const details = errBody?.error?.details ?? [];
     throw new ApiClientError(response.status, code, message, details);
