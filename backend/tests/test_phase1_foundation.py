@@ -183,3 +183,22 @@ def test_providers_specialities_and_availability_rbac(client: TestClient, seeded
         json={"start_at": start.isoformat(), "end_at": end.isoformat(), "status": "Available"},
     )
     assert own_doc.status_code == 201
+
+
+def test_deterministic_seed_ids_across_independent_databases():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db_models import Base
+    from app.seed import seed_demo_data
+
+    ids_per_run = []
+    for _ in range(2):
+        eng = create_engine("sqlite:///:memory:", future=True)
+        Base.metadata.create_all(bind=eng)
+        SessionMaker = sessionmaker(bind=eng)
+        with SessionMaker() as sess:
+            ids_per_run.append(seed_demo_data(sess))
+        Base.metadata.drop_all(bind=eng)
+
+    assert ids_per_run[0] == ids_per_run[1]

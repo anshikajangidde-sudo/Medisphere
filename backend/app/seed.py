@@ -1,5 +1,6 @@
 """Synthetic demo data seeder for Medisphere (never use real patient data)."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
@@ -26,6 +27,12 @@ from app.modules.resources.models import Resource, StaffAvailability
 from app.modules.users.models import User
 
 DEMO_PASSWORD = "DemoPass!2026"
+_SEED_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_DNS, "medisphere.demo.seed.v1")
+
+
+def _det_id(key: str) -> str:
+    """Return a deterministic UUID string so ephemeral serverless instances share identical seed IDs."""
+    return str(uuid.uuid5(_SEED_NAMESPACE, key))
 
 
 def _get_or_create_user(db: Session, email: str, display_name: str, role: UserRole) -> User:
@@ -33,6 +40,7 @@ def _get_or_create_user(db: Session, email: str, display_name: str, role: UserRo
     if user:
         return user
     user = User(
+        id=_det_id(f"user:{email}"),
         email=email,
         password_hash=hash_password(DEMO_PASSWORD),
         display_name=display_name,
@@ -48,7 +56,7 @@ def _get_or_create_department(db: Session, code: str, name: str, description: st
     dept = db.scalar(select(Department).where(Department.code == code))
     if dept:
         return dept
-    dept = Department(code=code, name=name, description=description)
+    dept = Department(id=_det_id(f"department:{code}"), code=code, name=name, description=description)
     db.add(dept)
     db.flush()
     return dept
@@ -58,14 +66,14 @@ def _get_or_create_speciality(db: Session, name: str, description: str) -> Speci
     spec = db.scalar(select(Speciality).where(Speciality.name == name))
     if spec:
         return spec
-    spec = Speciality(name=name, description=description)
+    spec = Speciality(id=_det_id(f"speciality:{name}"), name=name, description=description)
     db.add(spec)
     db.flush()
     return spec
 
 
 def seed_demo_data(db: Session) -> dict[str, str]:
-    """Idempotently populate synthetic demo records for all phases."""
+    """Idempotently populate synthetic demo records for all phases with deterministic IDs."""
     # Users across all 7 roles
     admin = _get_or_create_user(db, "admin@medisphere.demo", "Demo Admin", UserRole.ADMIN)
     reception = _get_or_create_user(db, "reception@medisphere.demo", "Demo Reception Desk", UserRole.RECEPTION)
@@ -103,6 +111,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         if prov:
             return prov
         prov = Provider(
+            id=_det_id(f"provider:{user.email}"),
             user_id=user.id,
             display_name=user.display_name,
             speciality_id=speciality.id,
@@ -132,6 +141,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
                 end = start + timedelta(hours=8)
                 db.add(
                     ProviderAvailability(
+                        id=_det_id(f"availability:{prov.id}:{day_offset}"),
                         provider_id=prov.id,
                         start_at=start,
                         end_at=end,
@@ -146,6 +156,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         if pat:
             return pat
         pat = Patient(
+            id=_det_id(f"patient:{ref}"),
             patient_reference=ref,
             display_name=name,
             date_of_birth=dob,
@@ -164,6 +175,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     existing_appts = db.scalars(select(Appointment)).all()
     if not existing_appts:
         appt_1 = Appointment(
+            id=_det_id("appointment:1"),
             patient_id=pat_1.id,
             provider_id=prov_1.id,
             speciality_id=spec_gen.id,
@@ -174,6 +186,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             created_by=reception.id,
         )
         appt_2 = Appointment(
+            id=_det_id("appointment:2"),
             patient_id=pat_2.id,
             provider_id=prov_2.id,
             speciality_id=spec_cardio.id,
@@ -191,6 +204,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     # Synthetic Resources (rooms & beds)
     if not db.scalars(select(Resource)).all():
         res_1 = Resource(
+            id=_det_id("resource:OPD-RM-101"),
             resource_type=ResourceType.ROOM.value,
             name_or_code="OPD-RM-101",
             department_id=dept_opd.id,
@@ -198,6 +212,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             location="OPD Wing A",
         )
         res_2 = Resource(
+            id=_det_id("resource:CARD-BED-04"),
             resource_type=ResourceType.BED.value,
             name_or_code="CARD-BED-04",
             department_id=dept_cardio.id,
@@ -205,6 +220,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             location="Cardiology Ward 2",
         )
         res_3 = Resource(
+            id=_det_id("resource:OT-SUITE-01"),
             resource_type=ResourceType.ROOM.value,
             name_or_code="OT-SUITE-01",
             department_id=dept_ot.id,
@@ -221,6 +237,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         db.add_all(
             [
                 StaffAvailability(
+                    id=_det_id("staff_availability:1"),
                     user_id=nurse.id,
                     department_id=dept_opd.id,
                     start_at=base_day,
@@ -228,6 +245,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
                     availability_status=AvailabilityStatus.AVAILABLE.value,
                 ),
                 StaffAvailability(
+                    id=_det_id("staff_availability:2"),
                     user_id=doc_user_1.id,
                     department_id=dept_opd.id,
                     start_at=base_day,
@@ -241,12 +259,14 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     today = datetime.now(UTC).date()
     if not db.scalars(select(MedicineItem)).all():
         med_1 = MedicineItem(
+            id=_det_id("medicine_item:paracetamol"),
             item_name="Paracetamol (Demo Stock)",
             strength_or_form="500 mg Tablet",
             unit="tablets",
             reorder_threshold=50,
         )
         med_2 = MedicineItem(
+            id=_det_id("medicine_item:amoxicillin"),
             item_name="Amoxicillin (Demo Stock)",
             strength_or_form="250 mg Capsule",
             unit="capsules",
@@ -255,6 +275,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         db.add_all([med_1, med_2])
         db.flush()
         batch_1 = MedicineBatch(
+            id=_det_id("medicine_batch:SYNTH-BATCH-001"),
             medicine_item_id=med_1.id,
             batch_reference="SYNTH-BATCH-001",
             quantity=120,
@@ -262,6 +283,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             storage_location="Central Pharmacy Shelf A1",
         )
         batch_2 = MedicineBatch(
+            id=_det_id("medicine_batch:SYNTH-BATCH-002"),
             medicine_item_id=med_2.id,
             batch_reference="SYNTH-BATCH-002",
             quantity=25,  # intentionally below reorder_threshold=40 & expiring soon
@@ -277,6 +299,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     # Synthetic Emergency Alert (OPD review request)
     if not db.scalars(select(EmergencyAlert)).all():
         alert_1 = EmergencyAlert(
+            id=_det_id("alert:1"),
             patient_id=pat_1.id,
             source_area=AlertSourceArea.OPD.value,
             summary="Synthetic demo request: patient reports sudden dizziness at OPD reception.",
@@ -293,6 +316,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     # Synthetic Family Access Grant (Priya Rao -> Ananya Rao only; Vikram Sen is NOT granted)
     if not db.scalars(select(FamilyAccessGrant)).all():
         grant_1 = FamilyAccessGrant(
+            id=_det_id("family_grant:1"),
             patient_id=pat_1.id,
             family_user_id=family_user.id,
             granted_by_user_id=patient_user_1.id,
