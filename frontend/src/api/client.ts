@@ -61,7 +61,11 @@ export async function apiRequest<T>(
   if (!response.ok) {
     const errBody = parsed as ApiErrorBody | null;
     const code = errBody?.error?.code ?? "REQUEST_FAILED";
-    const message = errBody?.error?.message ?? `Request failed with status ${response.status}`;
+    const message =
+      errBody?.error?.message ??
+      (response.status >= 500
+        ? "Backend service unavailable (HTTP 500). Please verify the Medisphere API server is running on port 8000."
+        : `Request failed with status ${response.status}`);
     const details = errBody?.error?.details ?? [];
     throw new ApiClientError(response.status, code, message, details);
   }
