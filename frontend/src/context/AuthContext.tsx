@@ -38,6 +38,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refreshProfile();
   }, [refreshProfile]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setStoredToken(null);
+      setUser(null);
+    };
+    window.addEventListener("medisphere:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("medisphere:unauthorized", handleUnauthorized);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiRequest<LoginResponse>("/auth/login", {
       method: "POST",

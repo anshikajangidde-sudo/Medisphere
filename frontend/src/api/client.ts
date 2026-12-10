@@ -60,6 +60,12 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/login")) {
+      setStoredToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("medisphere:unauthorized"));
+      }
+    }
     const errBody = parsed as ApiErrorBody | null;
     const code = errBody?.error?.code ?? "REQUEST_FAILED";
     const message =
