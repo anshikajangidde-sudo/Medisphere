@@ -1,11 +1,13 @@
-from collections import defaultdict, deque
-from datetime import timedelta
 import time
 import uuid
+from collections import defaultdict, deque
+from datetime import timedelta
+
+import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-import jwt
 from jwt import InvalidTokenError
+
 from app.core.config import get_settings
 from app.core.time import utc_now
 

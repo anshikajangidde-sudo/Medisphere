@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
 FamilyPermission = Literal["view_appointments", "manage_appointments"]

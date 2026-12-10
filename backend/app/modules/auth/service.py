@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app.core.enums import UserRole
 from app.core.responses import AppError
 from app.core.security import create_access_token, verify_password
@@ -61,7 +63,7 @@ def revoke_token(db: Session, jti: str, exp_ts: int, user_id: str) -> None:
             RevokedToken(
                 jti=jti,
                 revoked_at=utc_now(),
-                expires_at=datetime.fromtimestamp(exp_ts, tz=timezone.utc),
+                expires_at=datetime.fromtimestamp(exp_ts, tz=UTC),
             )
         )
     record_audit_event(

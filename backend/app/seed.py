@@ -1,8 +1,10 @@
 """Synthetic demo data seeder for Medisphere (never use real patient data)."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app.core.database import SessionLocal
 from app.core.enums import (
     AlertSourceArea,
@@ -119,7 +121,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
     prov_4 = ensure_provider(doc_user_4, spec_gen, dept_opd, "OPD Wing B", ["English", "Kannada"])
 
     # Availability windows for today and next 2 days
-    base_day = datetime.now(timezone.utc).replace(hour=9, minute=0, second=0, microsecond=0)
+    base_day = datetime.now(UTC).replace(hour=9, minute=0, second=0, microsecond=0)
     for prov in (prov_1, prov_2, prov_3, prov_4):
         existing_windows = db.scalars(
             select(ProviderAvailability).where(ProviderAvailability.provider_id == prov.id)
@@ -236,7 +238,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
         )
 
     # Synthetic Medicine Inventory
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     if not db.scalars(select(MedicineItem)).all():
         med_1 = MedicineItem(
             item_name="Paracetamol (Demo Stock)",
@@ -295,7 +297,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             family_user_id=family_user.id,
             granted_by_user_id=patient_user_1.id,
             permissions=["view_appointments", "manage_appointments"],
-            granted_at=datetime.now(timezone.utc),
+            granted_at=datetime.now(UTC),
         )
         db.add(grant_1)
         db.flush()

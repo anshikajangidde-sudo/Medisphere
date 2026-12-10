@@ -1,7 +1,9 @@
 from datetime import timedelta
+
 from fastapi import status
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
+
 from app.core.config import get_settings
 from app.core.enums import AppointmentStatus, QueueStatus, UserRole
 from app.core.responses import AppError

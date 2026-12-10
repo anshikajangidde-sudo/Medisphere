@@ -1,6 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+
 from app.modules.providers.models import Provider
 from tests.conftest import login_headers
 
@@ -11,7 +13,7 @@ def test_smart_doctor_match_constraints_and_ranking(
     pat_headers = login_headers(client, "patient.ananya@medisphere.demo")
 
     # Deactivate provider_4 temporarily? First verify both General Medicine providers match and rank by preference
-    start = datetime.now(timezone.utc).replace(hour=9, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    start = datetime.now(UTC).replace(hour=9, minute=0, second=0, microsecond=0) + timedelta(days=1)
     end = start + timedelta(hours=8)
 
     resp = client.post(
@@ -70,7 +72,7 @@ def test_booking_conflict_and_cancellation_frees_slot(client: TestClient, seeded
     pat2_headers = login_headers(client, "patient.vikram@medisphere.demo")
 
     slot_start = (
-        datetime.now(timezone.utc).replace(hour=13, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        datetime.now(UTC).replace(hour=13, minute=0, second=0, microsecond=0) + timedelta(days=1)
     )
     slot_end = slot_start + timedelta(minutes=30)
 
@@ -142,7 +144,7 @@ def test_booking_conflict_and_cancellation_frees_slot(client: TestClient, seeded
 def test_booking_outside_availability_and_speciality_mismatch(client: TestClient, seeded_data: dict[str, str]):
     rec_headers = login_headers(client, "reception@medisphere.demo")
     night_start = (
-        datetime.now(timezone.utc).replace(hour=23, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        datetime.now(UTC).replace(hour=23, minute=0, second=0, microsecond=0) + timedelta(days=1)
     )
     night_end = night_start + timedelta(minutes=30)
 
@@ -161,7 +163,7 @@ def test_booking_outside_availability_and_speciality_mismatch(client: TestClient
     assert outside_resp.json()["error"]["code"] == "SLOT_OUTSIDE_AVAILABILITY"
 
     valid_start = (
-        datetime.now(timezone.utc).replace(hour=14, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        datetime.now(UTC).replace(hour=14, minute=0, second=0, microsecond=0) + timedelta(days=1)
     )
     mismatch_resp = client.post(
         "/api/v1/appointments",

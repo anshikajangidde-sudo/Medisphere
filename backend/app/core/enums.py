@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class UserRole(str, Enum):
+class UserRole(StrEnum):
     PATIENT = "patient"
     FAMILY = "family"
     DOCTOR = "doctor"
@@ -11,7 +11,7 @@ class UserRole(str, Enum):
     ADMIN = "admin"
 
 
-class AppointmentStatus(str, Enum):
+class AppointmentStatus(StrEnum):
     REQUESTED = "Requested"
     CONFIRMED = "Confirmed"
     CHECKED_IN = "CheckedIn"
@@ -20,7 +20,7 @@ class AppointmentStatus(str, Enum):
     NO_SHOW = "NoShow"
 
 
-class QueueStatus(str, Enum):
+class QueueStatus(StrEnum):
     WAITING = "Waiting"
     CALLED = "Called"
     IN_CONSULTATION = "InConsultation"
@@ -28,13 +28,13 @@ class QueueStatus(str, Enum):
     CANCELLED = "Cancelled"
 
 
-class AlertSourceArea(str, Enum):
+class AlertSourceArea(StrEnum):
     OPD = "OPD"
     OT = "OT"
     OTHER = "Other"
 
 
-class AlertStatus(str, Enum):
+class AlertStatus(StrEnum):
     NEW = "New"
     ACKNOWLEDGED = "Acknowledged"
     UNDER_REVIEW = "Under Review"
@@ -43,13 +43,13 @@ class AlertStatus(str, Enum):
     RESOLVED = "Resolved"
 
 
-class ResourceType(str, Enum):
+class ResourceType(StrEnum):
     ROOM = "room"
     BED = "bed"
     EQUIPMENT = "equipment"
 
 
-class ResourceStatus(str, Enum):
+class ResourceStatus(StrEnum):
     AVAILABLE = "Available"
     OCCUPIED = "Occupied"
     RESERVED = "Reserved"
@@ -58,7 +58,7 @@ class ResourceStatus(str, Enum):
     OUT_OF_SERVICE = "Out of Service"
 
 
-class AvailabilityStatus(str, Enum):
+class AvailabilityStatus(StrEnum):
     AVAILABLE = "Available"
     BUSY = "Busy"
     ON_LEAVE = "OnLeave"

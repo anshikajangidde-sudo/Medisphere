@@ -1,6 +1,7 @@
 from fastapi import Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
 from app.core.enums import UserRole
 from app.core.responses import AppError

@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
+
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
+
 from app.core.enums import AvailabilityStatus
 from app.core.time import ensure_utc
 from app.modules.appointments.models import Appointment

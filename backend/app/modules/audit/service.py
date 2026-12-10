@@ -1,5 +1,7 @@
 from typing import Any
+
 from sqlalchemy.orm import Session
+
 from app.core.time import utc_now
 from app.modules.audit.models import AuditEvent
 

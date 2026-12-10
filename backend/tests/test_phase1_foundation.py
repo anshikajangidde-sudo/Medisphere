@@ -1,5 +1,7 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
+
 from tests.conftest import login_headers
 
 
@@ -151,7 +153,7 @@ def test_providers_specialities_and_availability_rbac(client: TestClient, seeded
     assert provs.status_code == 200
     assert len(provs.json()["data"]) >= 3
 
-    start = datetime.now(timezone.utc) + timedelta(days=5)
+    start = datetime.now(UTC) + timedelta(days=5)
     end = start + timedelta(hours=2)
 
     # Patient cannot add provider availability

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field
+
 from app.core.enums import UserRole
 
 

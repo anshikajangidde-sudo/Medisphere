@@ -4,31 +4,68 @@ import { DashboardCard } from "../components/DashboardCard";
 import { ErrorState, LoadingState } from "../components/StateViews";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
-import type { Provider, Speciality } from "../types/api";
+import type {
+  Appointment,
+  EmergencyAlertItem,
+  FamilyGrantItem,
+  MedicineItem,
+  Provider,
+  QueueEntry,
+  ResourceItem,
+  Speciality,
+} from "../types/api";
 
 export function DashboardPage() {
   const { user } = useAuth();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [specialities, setSpecialities] = useState<Speciality[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [queueEntries, setQueueEntries] = useState<QueueEntry[]>([]);
+  const [alerts, setAlerts] = useState<EmergencyAlertItem[]>([]);
+  const [grants, setGrants] = useState<FamilyGrantItem[]>([]);
+  const [resources, setResources] = useState<ResourceItem[]>([]);
+  const [inventory, setInventory] = useState<MedicineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadSummary = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const [provRes, specRes] = await Promise.all([
+      const [provRes, specRes, apptRes, queueRes] = await Promise.all([
         apiRequest<Provider[]>("/providers"),
         apiRequest<Speciality[]>("/specialities"),
+        apiRequest<Appointment[]>("/appointments"),
+        apiRequest<QueueEntry[]>("/queue"),
       ]);
       setProviders(provRes.data);
       setSpecialities(specRes.data);
+      setAppointments(apptRes.data);
+      setQueueEntries(queueRes.data);
+
+      if (user.role !== "resource_manager") {
+        const alertRes = await apiRequest<EmergencyAlertItem[]>("/alerts");
+        setAlerts(alertRes.data);
+      }
+      if (["patient", "family", "reception", "admin"].includes(user.role)) {
+        const grantRes = await apiRequest<FamilyGrantItem[]>("/family/access-grants");
+        setGrants(grantRes.data);
+      }
+      if (["doctor", "nurse", "reception", "resource_manager", "admin"].includes(user.role)) {
+        const resResp = await apiRequest<ResourceItem[]>("/resources");
+        setResources(resResp.data);
+      }
+      if (["doctor", "nurse", "resource_manager", "admin"].includes(user.role)) {
+        const invResp = await apiRequest<MedicineItem[]>("/inventory/items");
+        setInventory(invResp.data);
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to load dashboard data.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadSummary();
@@ -40,13 +77,21 @@ export function DashboardPage() {
   const canSeeEmergency = user.role !== "resource_manager";
   const canSeeFamily = ["patient", "family", "reception", "admin"].includes(user.role);
 
+  const newAlertsCount = alerts.filter((a) => a.status === "New" || a.status === "Escalated").length;
+  const activeQueue = queueEntries.filter((q) => ["Waiting", "Called", "InConsultation"].includes(q.queue_status));
+  const nextWaitEntry = activeQueue.find((q) => q.latest_estimate);
+  const upcomingAppts = appointments.filter((a) => ["Requested", "Confirmed", "CheckedIn"].includes(a.status));
+  const activeGrants = grants.filter((g) => g.status === "Active");
+  const availableResources = resources.filter((r) => r.status === "Available").length;
+  const lowStockCount = inventory.filter((i) => i.is_low_stock).length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Hospital Operations Dashboard</h1>
           <p className="text-sm text-slate-600">
-            Signed in as <strong>{user.display_name}</strong>. Showing workflows permitted for your role.
+            Signed in as <strong>{user.display_name}</strong>. Showing operational summaries for your role.
           </p>
         </div>
         <button
@@ -68,15 +113,20 @@ export function DashboardPage() {
             {canSeeEmergency ? (
               <DashboardCard
                 title="Emergency Priority Alerts"
-                subtitle="OPD & OT human review queue"
-                badge={<StatusBadge label="Human Review Queue" tone="danger" />}
+                subtitle={`${alerts.length} total visible alerts`}
+                badge={
+                  <StatusBadge
+                    label={newAlertsCount > 0 ? `${newAlertsCount} Attention Needed` : "Queue Clear"}
+                    tone={newAlertsCount > 0 ? "danger" : "success"}
+                  />
+                }
                 to="/emergency"
                 actionLabel="Open alert review"
                 accentClass="border-rose-200"
               >
                 <p className="text-slate-600">
-                  Submit or review urgent operational requests. Alerts do not replace clinical triage or emergency
-                  dispatch.
+                  Submit or review OPD/OT urgent requests. Alerts require human clinical review and never replace
+                  emergency services.
                 </p>
               </DashboardCard>
             ) : (
@@ -95,15 +145,26 @@ export function DashboardPage() {
 
             <DashboardCard
               title="AI Queue Predictor"
-              subtitle="Live queue & approximate waiting-time estimates"
-              badge={<StatusBadge label="Approximate Estimate" tone="warning" />}
+              subtitle={`${activeQueue.length} active queue entry(ies)`}
+              badge={
+                <StatusBadge
+                  label={
+                    nextWaitEntry?.latest_estimate?.estimated_wait_minutes !== null &&
+                    nextWaitEntry?.latest_estimate?.estimated_wait_minutes !== undefined
+                      ? `~${nextWaitEntry.latest_estimate.estimated_wait_minutes} min (approx.)`
+                      : "Estimate unavailable"
+                  }
+                  tone="warning"
+                />
+              }
               to="/queue"
               actionLabel="Open queue details"
               accentClass="border-amber-200"
             >
               <p className="text-slate-600">
-                Displays current checked-in queue status and transparent baseline wait estimates with last-updated
-                timestamps.
+                {nextWaitEntry?.latest_estimate
+                  ? `Last updated ${new Date(nextWaitEntry.latest_estimate.calculated_at).toLocaleTimeString()}. Approximate baseline estimate.`
+                  : "Check in a confirmed appointment to calculate an approximate waiting-time estimate."}
               </p>
             </DashboardCard>
           </div>
@@ -112,7 +173,7 @@ export function DashboardPage() {
           {canSeeFamily && (
             <DashboardCard
               title="Family Care Dashboard"
-              subtitle="Explicitly authorised family & caregiver appointment coordination"
+              subtitle={`${activeGrants.length} active consent grant(s)`}
               badge={<StatusBadge label="Consent Scoped" tone="info" />}
               to="/family"
               actionLabel="Open family care"
@@ -129,7 +190,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <DashboardCard
               title="Bookings & Smart Doctor Match"
-              subtitle={`${providers.length} active providers across ${specialities.length} specialities`}
+              subtitle={`${upcomingAppts.length} upcoming appointment(s) · ${providers.length} active providers (${specialities.length} specialities)`}
               badge={<StatusBadge label="Deterministic Match" tone="success" />}
               to="/bookings"
               actionLabel="Open bookings & doctor match"
@@ -143,13 +204,18 @@ export function DashboardPage() {
             {canSeeResources && (
               <DashboardCard
                 title="Hospital Resource Management"
-                subtitle="Rooms, beds, staff availability, and medicine inventory"
-                badge={<StatusBadge label="Audited Inventory" tone="neutral" />}
+                subtitle={`${availableResources}/${resources.length} rooms & beds available`}
+                badge={
+                  <StatusBadge
+                    label={lowStockCount > 0 ? `${lowStockCount} Low Stock Alert` : "Stock Adequate"}
+                    tone={lowStockCount > 0 ? "warning" : "success"}
+                  />
+                }
                 to="/resources"
                 actionLabel="Open resource management"
               >
                 <p className="text-slate-600">
-                  Monitor operational bed/room statuses, staff schedules, and medicine stock thresholds and expiry dates.
+                  Monitor operational room/bed statuses, staff schedules, and audited medicine inventory thresholds.
                 </p>
               </DashboardCard>
             )}

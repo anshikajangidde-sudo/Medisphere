@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.core.config import get_settings
 from app.core.responses import register_exception_handlers, success_response
 from app.modules.alerts.router import router as alerts_router

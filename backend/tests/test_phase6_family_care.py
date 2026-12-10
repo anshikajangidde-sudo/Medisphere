@@ -1,6 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+
 from app.modules.family_access.models import FamilyAccessGrant
 from tests.conftest import login_headers
 
@@ -21,7 +23,7 @@ def test_family_care_scoping_and_revocation_denies_access(
     assert client.get(f"/api/v1/patients/{seeded_data['patient_2_id']}", headers=family_headers).status_code == 403
 
     # Family can book an appointment for granted patient_1
-    slot_start = datetime.now(timezone.utc).replace(hour=11, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    slot_start = datetime.now(UTC).replace(hour=11, minute=0, second=0, microsecond=0) + timedelta(days=1)
     book_resp = client.post(
         "/api/v1/appointments",
         headers=family_headers,
@@ -106,7 +108,7 @@ def test_expired_and_view_only_family_grants(
     assert appts.status_code == 200
     assert any(a["patient_id"] == seeded_data["patient_2_id"] for a in appts.json()["data"])
 
-    slot_start = datetime.now(timezone.utc).replace(hour=15, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    slot_start = datetime.now(UTC).replace(hour=15, minute=0, second=0, microsecond=0) + timedelta(days=1)
     denied_create = client.post(
         "/api/v1/appointments",
         headers=family_headers,
@@ -123,7 +125,7 @@ def test_expired_and_view_only_family_grants(
     # Expire the grant -> access is denied
     db_grant = db_session.get(FamilyAccessGrant, grant_id)
     assert db_grant is not None
-    db_grant.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    db_grant.expires_at = datetime.now(UTC) - timedelta(minutes=5)
     db_session.commit()
 
     assert client.get(f"/api/v1/patients/{seeded_data['patient_2_id']}", headers=family_headers).status_code == 403

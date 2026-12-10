@@ -1,7 +1,9 @@
 import uuid
 from datetime import date, datetime
+
 from sqlalchemy import Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.database import Base
 from app.core.time import utc_now
 
