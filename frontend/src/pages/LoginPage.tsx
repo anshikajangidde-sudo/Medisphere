@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ApiClientError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { ErrorState } from "../components/StateViews";
+import { getDefaultRouteForRole } from "../utils/roleRouting";
 
 const DEMO_ACCOUNTS = [
   { label: "Patient (Ananya)", email: "patient.ananya@medisphere.demo" },
@@ -15,20 +16,24 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("reception@medisphere.demo");
   const [password, setPassword] = useState("DemoPass!2026");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  if (user) {
+    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate("/");
+      const signedInUser = await login(email, password);
+      navigate(getDefaultRouteForRole(signedInUser.role), { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

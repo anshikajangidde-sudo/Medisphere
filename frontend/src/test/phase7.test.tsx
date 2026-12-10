@@ -1,19 +1,26 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppRoutes } from "../App";
 import { DashboardPage } from "../pages/DashboardPage";
 import { EmergencyPage } from "../pages/EmergencyPage";
 import { FamilyCarePage } from "../pages/FamilyCarePage";
+import type { AuthUserProfile } from "../types/api";
+import { getDefaultRouteForRole } from "../utils/roleRouting";
+
+let mockUser: AuthUserProfile = {
+  id: "u1",
+  email: "patient.ananya@medisphere.demo",
+  display_name: "Ananya Rao (Demo)",
+  role: "patient",
+  is_active: true,
+  patient_id: "p1",
+  provider_id: null,
+};
 
 const mockAuthState = {
-  user: {
-    id: "u1",
-    email: "patient.ananya@medisphere.demo",
-    display_name: "Ananya Rao (Demo)",
-    role: "patient" as const,
-    is_active: true,
-    patient_id: "p1",
-    provider_id: null,
+  get user() {
+    return mockUser;
   },
   loading: false,
   login: vi.fn(),
@@ -22,6 +29,7 @@ const mockAuthState = {
 };
 
 vi.mock("../context/AuthContext", () => ({
+  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuth: () => mockAuthState,
 }));
 
@@ -37,6 +45,8 @@ vi.mock("../api/client", () => ({
     if (path === "/appointments") return { data: [], meta: {} };
     if (path === "/queue") return { data: [], meta: {} };
     if (path === "/alerts") return { data: [], meta: {} };
+    if (path === "/resources") return { data: [], meta: {} };
+    if (path === "/inventory/items") return { data: [], meta: {} };
     if (path === "/patients") {
       return {
         data: [
@@ -55,6 +65,7 @@ vi.mock("../api/client", () => ({
       };
     }
     if (path === "/family/members") return { data: [], meta: {} };
+    if (path === "/family/patients") return { data: [], meta: {} };
     if (path === "/family/access-grants") {
       return {
         data: [
@@ -81,8 +92,81 @@ vi.mock("../api/client", () => ({
   }),
 }));
 
-describe("Medisphere Role-aware Dashboard & Safety UI", () => {
-  it("hides Resource Management card from patient role on Dashboard", async () => {
+describe("Medisphere Role-aware Dashboard, Routing & Safety UI", () => {
+  beforeEach(() => {
+    mockUser = {
+      id: "u1",
+      email: "patient.ananya@medisphere.demo",
+      display_name: "Ananya Rao (Demo)",
+      role: "patient",
+      is_active: true,
+      patient_id: "p1",
+      provider_id: null,
+    };
+  });
+
+  it("maps default landing routes per role", () => {
+    expect(getDefaultRouteForRole("patient")).toBe("/bookings");
+    expect(getDefaultRouteForRole("family")).toBe("/family");
+    expect(getDefaultRouteForRole("reception")).toBe("/");
+    expect(getDefaultRouteForRole("doctor")).toBe("/");
+    expect(getDefaultRouteForRole("admin")).toBe("/");
+  });
+
+  it("redirects patient away from staff dashboard to Bookings and shows only Bookings & Family Care nav", async () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Bookings & Smart Doctor Match")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Bookings$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Family Care$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Dashboard$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Resources$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Queue$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Emergency$/i })).not.toBeInTheDocument();
+  });
+
+  it("redirects family user to Family Care Dashboard", async () => {
+    mockUser = {
+      id: "f1",
+      email: "family.priya@medisphere.demo",
+      display_name: "Priya Rao (Demo)",
+      role: "family",
+      is_active: true,
+      patient_id: null,
+      provider_id: null,
+    };
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Family Care Dashboard")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Dashboard$/i })).not.toBeInTheDocument();
+  });
+
+  it("allows staff user onto Hospital Operations Dashboard", async () => {
+    mockUser = {
+      id: "r1",
+      email: "reception@medisphere.demo",
+      display_name: "Demo Reception Desk",
+      role: "reception",
+      is_active: true,
+      patient_id: null,
+      provider_id: null,
+    };
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Hospital Operations Dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Dashboard$/i })).toBeInTheDocument();
+  });
+
+  it("hides Resource Management card from patient role when DashboardPage renders", async () => {
     render(
       <MemoryRouter>
         <DashboardPage />

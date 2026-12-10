@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../types/api";
+import { getDefaultRouteForRole, isStaffRole, STAFF_ROLES } from "../utils/roleRouting";
 import { StatusBadge } from "./StatusBadge";
 
 interface NavItem {
@@ -22,37 +23,32 @@ interface NavItem {
   roles: UserRole[];
 }
 
-const ALL_ROLES: UserRole[] = [
-  "patient",
-  "family",
-  "doctor",
-  "nurse",
-  "reception",
-  "resource_manager",
-  "admin",
-];
-
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ALL_ROLES },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: STAFF_ROLES },
   {
     to: "/emergency",
     label: "Emergency",
     icon: AlertTriangle,
-    roles: ["patient", "family", "doctor", "nurse", "reception", "admin"],
+    roles: ["doctor", "nurse", "reception", "admin"],
   },
-  { to: "/queue", label: "Queue", icon: Clock, roles: ALL_ROLES },
+  { to: "/queue", label: "Queue", icon: Clock, roles: STAFF_ROLES },
   {
     to: "/family",
     label: "Family Care",
     icon: HeartHandshake,
     roles: ["patient", "family", "reception", "admin"],
   },
-  { to: "/bookings", label: "Bookings", icon: CalendarClock, roles: ALL_ROLES },
+  {
+    to: "/bookings",
+    label: "Bookings",
+    icon: CalendarClock,
+    roles: ["patient", "family", ...STAFF_ROLES],
+  },
   {
     to: "/resources",
     label: "Resources",
     icon: Boxes,
-    roles: ["doctor", "nurse", "reception", "resource_manager", "admin"],
+    roles: STAFF_ROLES,
   },
 ];
 
@@ -74,6 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!user) return null;
 
+  const homeRoute = getDefaultRouteForRole(user.role);
   const permittedNav = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
 
   const handleLogout = async () => {
@@ -99,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <Link to="/" className="flex items-center gap-2 font-semibold text-slate-900">
+            <Link to={homeRoute} className="flex items-center gap-2 font-semibold text-slate-900">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-sm font-bold text-white">
                 M
               </span>
@@ -175,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {location.pathname !== "/" && (
+        {isStaffRole(user.role) && location.pathname !== "/" && (
           <div className="mb-4 text-xs text-slate-500">
             <Link to="/" className="font-medium text-teal-700 hover:underline">
               Dashboard

@@ -9,9 +9,16 @@ import { FamilyCarePage } from "./pages/FamilyCarePage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
 import { ResourcesPage } from "./pages/ResourcesPage";
+import { getDefaultRouteForRole, isStaffRole } from "./utils/roleRouting";
 import type { ReactNode } from "react";
 
-function ProtectedRoute({ children }: { children: ReactNode }) {
+function ProtectedRoute({
+  children,
+  staffOnly = false,
+}: {
+  children: ReactNode;
+  staffOnly?: boolean;
+}) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
@@ -23,7 +30,15 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+  if (staffOnly && !isStaffRole(user.role)) {
+    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+  }
   return <AppShell>{children}</AppShell>;
+}
+
+function DefaultFallbackRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? getDefaultRouteForRole(user.role) : "/login"} replace />;
 }
 
 export function AppRoutes() {
@@ -33,7 +48,7 @@ export function AppRoutes() {
       <Route
         path="/"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute staffOnly>
             <DashboardPage />
           </ProtectedRoute>
         }
@@ -49,7 +64,7 @@ export function AppRoutes() {
       <Route
         path="/queue"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute staffOnly>
             <QueuePage />
           </ProtectedRoute>
         }
@@ -57,7 +72,7 @@ export function AppRoutes() {
       <Route
         path="/resources"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute staffOnly>
             <ResourcesPage />
           </ProtectedRoute>
         }
@@ -65,7 +80,7 @@ export function AppRoutes() {
       <Route
         path="/emergency"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute staffOnly>
             <EmergencyPage />
           </ProtectedRoute>
         }
@@ -78,7 +93,7 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<DefaultFallbackRedirect />} />
     </Routes>
   );
 }
