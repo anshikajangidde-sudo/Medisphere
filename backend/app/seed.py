@@ -296,6 +296,7 @@ def seed_demo_data(db: Session) -> dict[str, str]:
             patient_id=pat_1.id,
             family_user_id=family_user.id,
             granted_by_user_id=patient_user_1.id,
+            relationship_label="Sister (Demo)",
             permissions=["view_appointments", "manage_appointments"],
             granted_at=datetime.now(UTC),
         )

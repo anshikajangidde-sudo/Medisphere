@@ -74,15 +74,15 @@ export function BookingsPage() {
       ]);
       setAppointments(apptRes.data);
       setSpecialities(specRes.data);
-      if (specRes.data.length > 0 && !selectedSpeciality) {
-        setSelectedSpeciality(specRes.data[0].id);
+      if (specRes.data.length > 0) {
+        setSelectedSpeciality((prev) => prev || specRes.data[0].id);
       }
       if (user && ["reception", "admin", "family"].includes(user.role)) {
         try {
           const patRes = await apiRequest<Patient[]>("/patients");
           setPatients(patRes.data);
-          if (patRes.data.length > 0 && !selectedPatientId) {
-            setSelectedPatientId(patRes.data[0].id);
+          if (patRes.data.length > 0) {
+            setSelectedPatientId((prev) => prev || patRes.data[0].id);
           }
         } catch {
           setPatients([]);
@@ -95,7 +95,7 @@ export function BookingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedPatientId, selectedSpeciality, user]);
+  }, [user]);
 
   useEffect(() => {
     void loadData();

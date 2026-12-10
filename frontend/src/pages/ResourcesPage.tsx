@@ -84,8 +84,8 @@ export function ResourcesPage() {
         const invResp = await apiRequest<MedicineItem[]>("/inventory/items");
         setInventory(invResp.data);
         const firstBatch = invResp.data.flatMap((i) => i.batches)[0];
-        if (firstBatch && !adjBatchId) {
-          setAdjBatchId(firstBatch.id);
+        if (firstBatch) {
+          setAdjBatchId((prev) => prev || firstBatch.id);
         }
       }
     } catch (err) {
@@ -93,7 +93,7 @@ export function ResourcesPage() {
     } finally {
       setLoading(false);
     }
-  }, [adjBatchId, canReadInventory, canReadResources]);
+  }, [canReadInventory, canReadResources]);
 
   useEffect(() => {
     void loadAll();

@@ -21,6 +21,7 @@ class FamilyAccessGrant(Base):
     granted_by_user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    relationship_label: Mapped[str | None] = mapped_column(String(64), nullable=True)
     permissions: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
