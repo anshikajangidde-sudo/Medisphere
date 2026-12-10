@@ -51,9 +51,7 @@ def list_permitted_patients(db: Session, current_user: User, limit: int, offset:
     accessible_ids = get_assigned_or_granted_patient_ids(db, current_user)
     if not accessible_ids:
         return [], 0
-    rows = db.scalars(
-        select(Patient).where(Patient.id.in_(accessible_ids)).order_by(Patient.display_name.asc())
-    ).all()
+    rows = db.scalars(select(Patient).where(Patient.id.in_(accessible_ids)).order_by(Patient.display_name.asc())).all()
     total = len(rows)
     return [serialize_patient(p) for p in rows[offset : offset + limit]], total
 
@@ -79,9 +77,7 @@ def get_assigned_or_granted_patient_ids(db: Session, current_user: User) -> set[
             appt_patient_ids = db.scalars(
                 select(Appointment.patient_id).where(Appointment.provider_id == prov.id)
             ).all()
-            queue_patient_ids = db.scalars(
-                select(QueueEntry.patient_id).where(QueueEntry.provider_id == prov.id)
-            ).all()
+            queue_patient_ids = db.scalars(select(QueueEntry.patient_id).where(QueueEntry.provider_id == prov.id)).all()
             ids.update(appt_patient_ids)
             ids.update(queue_patient_ids)
         return ids

@@ -247,7 +247,7 @@ export interface FamilyGrantItem {
   family_user_id: string;
   family_user_name: string;
   family_user_email: string;
-  granted_by_user_id: string | None;
+  granted_by_user_id: string | null;
   permissions: string[];
   status: "Active" | "Expired" | "Revoked";
   granted_at: string;

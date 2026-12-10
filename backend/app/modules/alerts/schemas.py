@@ -44,5 +44,6 @@ class AlertOut(BaseModel):
     resolved_at: datetime | None = None
     resolution_note: str | None = None
     safety_notice: str = (
-        "Not an emergency service. Follow established hospital emergency procedures or contact local emergency services."
+        "Not an emergency service. Follow established hospital emergency procedures "
+        "or contact local emergency services."
     )

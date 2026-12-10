@@ -26,9 +26,7 @@ def get_resources(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    items, total = list_resources(
-        db, current_user, resource_type=resource_type, limit=limit, offset=offset
-    )
+    items, total = list_resources(db, current_user, resource_type=resource_type, limit=limit, offset=offset)
     return success_response(items, meta={"total": total, "limit": limit, "offset": offset})
 
 

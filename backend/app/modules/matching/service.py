@@ -62,8 +62,12 @@ def find_matching_doctors(db: Session, payload: DoctorMatchRequest) -> dict:
     ).all()
 
     results: list[DoctorMatchItem] = []
-    pref_lang = payload.preferences.preferred_language.strip().lower() if payload.preferences.preferred_language else None
-    pref_loc = payload.preferences.preferred_location.strip().lower() if payload.preferences.preferred_location else None
+    pref_lang = (
+        payload.preferences.preferred_language.strip().lower() if payload.preferences.preferred_language else None
+    )
+    pref_loc = (
+        payload.preferences.preferred_location.strip().lower() if payload.preferences.preferred_location else None
+    )
 
     for provider in providers:
         windows = db.scalars(

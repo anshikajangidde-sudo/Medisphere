@@ -165,9 +165,7 @@ def list_queue(
     if provider_id:
         stmt = stmt.where(QueueEntry.provider_id == provider_id)
 
-    rows = db.scalars(
-        stmt.order_by(QueueEntry.position_order.asc(), QueueEntry.checked_in_at.asc())
-    ).all()
+    rows = db.scalars(stmt.order_by(QueueEntry.position_order.asc(), QueueEntry.checked_in_at.asc())).all()
     total = len(rows)
     return [_serialize_entry(db, r, anonymize_patient=anonymize) for r in rows[offset : offset + limit]], total
 
@@ -187,9 +185,7 @@ def check_in_queue(db: Session, current_user: User, payload: QueueCheckInRequest
             raise AppError(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Appointment not found.")
         if appointment.status in {AppointmentStatus.CANCELLED.value, AppointmentStatus.COMPLETED.value}:
             raise AppError(status.HTTP_400_BAD_REQUEST, "INVALID_APPOINTMENT", "Cannot check in a closed appointment.")
-        existing_for_appt = db.scalar(
-            select(QueueEntry).where(QueueEntry.appointment_id == appointment.id)
-        )
+        existing_for_appt = db.scalar(select(QueueEntry).where(QueueEntry.appointment_id == appointment.id))
         if existing_for_appt:
             raise AppError(status.HTTP_409_CONFLICT, "ALREADY_CHECKED_IN", "Appointment is already checked in.")
         patient_id = appointment.patient_id

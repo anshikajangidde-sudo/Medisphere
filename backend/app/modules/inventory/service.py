@@ -32,9 +32,7 @@ def _serialize_item(db: Session, item: MedicineItem, *, include_batches: bool = 
     warning_cutoff = today + timedelta(days=settings.inventory_expiry_warning_days)
 
     batch_rows = db.scalars(
-        select(MedicineBatch)
-        .where(MedicineBatch.medicine_item_id == item.id)
-        .order_by(MedicineBatch.expiry_date.asc())
+        select(MedicineBatch).where(MedicineBatch.medicine_item_id == item.id).order_by(MedicineBatch.expiry_date.asc())
     ).all()
 
     total_qty = sum(b.quantity for b in batch_rows)

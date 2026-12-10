@@ -18,9 +18,7 @@ class Resource(Base):
     department_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default=ResourceStatus.AVAILABLE.value, index=True
-    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default=ResourceStatus.AVAILABLE.value, index=True)
     location: Mapped[str] = mapped_column(String(120), nullable=False)
     last_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now

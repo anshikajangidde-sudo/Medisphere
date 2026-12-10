@@ -30,9 +30,7 @@ def _grant_status(grant: FamilyAccessGrant) -> str:
 
 
 def get_granted_patient_ids(db: Session, family_user_id: str, required_permission: str) -> set[str]:
-    grants = db.scalars(
-        select(FamilyAccessGrant).where(FamilyAccessGrant.family_user_id == family_user_id)
-    ).all()
+    grants = db.scalars(select(FamilyAccessGrant).where(FamilyAccessGrant.family_user_id == family_user_id)).all()
     ids: set[str] = set()
     for grant in grants:
         if _is_grant_active(grant) and required_permission in (grant.permissions or []):
@@ -72,9 +70,7 @@ def list_family_patients(db: Session, current_user: User) -> list[dict]:
     if UserRole(current_user.role) != UserRole.FAMILY:
         raise AppError(status.HTTP_403_FORBIDDEN, "FORBIDDEN", "Only family accounts can list granted patients.")
 
-    grants = db.scalars(
-        select(FamilyAccessGrant).where(FamilyAccessGrant.family_user_id == current_user.id)
-    ).all()
+    grants = db.scalars(select(FamilyAccessGrant).where(FamilyAccessGrant.family_user_id == current_user.id)).all()
 
     by_patient: dict[str, GrantedPatientOut] = {}
     for grant in grants:

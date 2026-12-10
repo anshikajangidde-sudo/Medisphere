@@ -41,9 +41,7 @@ def list_audit_events(
         count_stmt = count_stmt.where(AuditEvent.entity_type == entity_type)
 
     total = db.scalar(count_stmt) or 0
-    rows = db.scalars(
-        stmt.order_by(AuditEvent.occurred_at.desc()).offset(offset).limit(limit)
-    ).all()
+    rows = db.scalars(stmt.order_by(AuditEvent.occurred_at.desc()).offset(offset).limit(limit)).all()
 
     items = [
         AuditEventOut(

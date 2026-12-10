@@ -22,9 +22,7 @@ class QueueEntry(Base):
     provider_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("providers.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    queue_status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default=QueueStatus.WAITING.value, index=True
-    )
+    queue_status: Mapped[str] = mapped_column(String(32), nullable=False, default=QueueStatus.WAITING.value, index=True)
     priority_source: Mapped[str] = mapped_column(String(32), nullable=False, default="Standard")
     position_order: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     checked_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)

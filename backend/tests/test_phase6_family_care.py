@@ -7,9 +7,7 @@ from app.modules.family_access.models import FamilyAccessGrant
 from tests.conftest import login_headers
 
 
-def test_family_care_scoping_and_revocation_denies_access(
-    client: TestClient, seeded_data: dict[str, str]
-):
+def test_family_care_scoping_and_revocation_denies_access(client: TestClient, seeded_data: dict[str, str]):
     family_headers = login_headers(client, "family.priya@medisphere.demo")
     pat1_headers = login_headers(client, "patient.ananya@medisphere.demo")
     admin_headers = login_headers(client, "admin@medisphere.demo")
@@ -84,9 +82,7 @@ def test_family_care_scoping_and_revocation_denies_access(
     assert any(ev["action"] == "family_grant.revoked" for ev in audit.json()["data"])
 
 
-def test_expired_and_view_only_family_grants(
-    client: TestClient, db_session: Session, seeded_data: dict[str, str]
-):
+def test_expired_and_view_only_family_grants(client: TestClient, db_session: Session, seeded_data: dict[str, str]):
     pat2_headers = login_headers(client, "patient.vikram@medisphere.demo")
     family_headers = login_headers(client, "family.priya@medisphere.demo")
 

@@ -20,8 +20,7 @@ from app.modules.users.models import User
 def list_specialities(db: Session) -> list[dict]:
     rows = db.scalars(select(Speciality).order_by(Speciality.name.asc())).all()
     return [
-        SpecialityOut(id=row.id, name=row.name, description=row.description).model_dump(mode="json")
-        for row in rows
+        SpecialityOut(id=row.id, name=row.name, description=row.description).model_dump(mode="json") for row in rows
     ]
 
 

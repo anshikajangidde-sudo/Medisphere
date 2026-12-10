@@ -39,9 +39,7 @@ def test_resources_rbac_and_audited_updates(client: TestClient, seeded_data: dic
     assert any(ev["action"] == "resource.status_updated" for ev in audit.json()["data"])
 
 
-def test_inventory_atomic_transactions_prevent_negative_stock(
-    client: TestClient, seeded_data: dict[str, str]
-):
+def test_inventory_atomic_transactions_prevent_negative_stock(client: TestClient, seeded_data: dict[str, str]):
     pat_headers = login_headers(client, "patient.ananya@medisphere.demo")
     rm_headers = login_headers(client, "resources@medisphere.demo")
     doc_headers = login_headers(client, "dr.mehta@medisphere.demo")
@@ -93,9 +91,7 @@ def test_inventory_atomic_transactions_prevent_negative_stock(
     assert valid_adj.status_code == 201
     assert valid_adj.json()["data"]["resulting_quantity"] == 40
 
-    item_after = client.get(
-        f"/api/v1/inventory/items/{seeded_data['medicine_item_1_id']}", headers=rm_headers
-    )
+    item_after = client.get(f"/api/v1/inventory/items/{seeded_data['medicine_item_1_id']}", headers=rm_headers)
     assert item_after.status_code == 200
     assert item_after.json()["data"]["total_quantity"] == 40
     assert item_after.json()["data"]["is_low_stock"] is True

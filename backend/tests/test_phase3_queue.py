@@ -8,9 +8,7 @@ from app.modules.queue.models import QueueEntry
 from tests.conftest import login_headers
 
 
-def test_queue_checkin_estimate_calculation_and_recalculation(
-    client: TestClient, seeded_data: dict[str, str]
-):
+def test_queue_checkin_estimate_calculation_and_recalculation(client: TestClient, seeded_data: dict[str, str]):
     rec_headers = login_headers(client, "reception@medisphere.demo")
     pat1_headers = login_headers(client, "patient.ananya@medisphere.demo")
     pat2_headers = login_headers(client, "patient.vikram@medisphere.demo")
@@ -39,9 +37,7 @@ def test_queue_checkin_estimate_calculation_and_recalculation(
     assert entry_2["latest_estimate"]["estimated_wait_minutes"] == 15
 
     # Patient 1 cannot view Patient 2's estimate
-    assert (
-        client.get(f"/api/v1/queue/estimates/{entry_2['id']}", headers=pat1_headers).status_code == 403
-    )
+    assert client.get(f"/api/v1/queue/estimates/{entry_2['id']}", headers=pat1_headers).status_code == 403
 
     # Patient 2 can view their own estimate with timestamp & disclaimer
     est_2 = client.get(f"/api/v1/queue/estimates/{entry_2['id']}", headers=pat2_headers)

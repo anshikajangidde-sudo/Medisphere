@@ -300,9 +300,7 @@ def update_appointment(
                 "SLOT_OUTSIDE_AVAILABILITY",
                 "The requested reschedule slot is outside the provider's available schedule.",
             )
-        if _has_conflicting_appointment(
-            db, appt.provider_id, new_start, new_end, exclude_appointment_id=appt.id
-        ):
+        if _has_conflicting_appointment(db, appt.provider_id, new_start, new_end, exclude_appointment_id=appt.id):
             raise AppError(
                 status.HTTP_409_CONFLICT,
                 "SLOT_CONFLICT",

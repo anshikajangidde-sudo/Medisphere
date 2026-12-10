@@ -25,9 +25,7 @@ class EmergencyAlert(Base):
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     review_queue: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default=AlertStatus.NEW.value, index=True
-    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default=AlertStatus.NEW.value, index=True)
     priority_label: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
